@@ -1,8 +1,11 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hook Outlast</title>
+<meta name="description" content="Hold to swing, let go to fly, don't touch the lava. Strangers decide what gets added next.">
+<meta property="og:title" content="Hook Outlast: can you beat my time?"><meta property="og:description" content="Free, plays in your browser. The top comment decides what gets added next.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://markeyau.github.io/hook-outlast/"><meta property="og:image" content="https://markeyau.github.io/hook-outlast/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="Hook Outlast is a one-button survival game. Hold to fire a grappling hook, release to fly, dodge falling rocks and stay above rising lava. Neon side-scrolling arcade style.">
-<style>body{margin:0;background:#130b2b;color:#fff;font:600 15px system-ui,sans-serif;display:flex;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}canvas{width:min(100vw,56.25vh);height:auto;display:block}</style></head><body>
-<canvas width="720" height="1280"></canvas><script>
+<style>body{margin:0;background:#130b2b;color:#fff;font:600 15px system-ui,sans-serif;display:flex;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}canvas{width:min(100vw,56.25vh);height:auto;display:block}#s{display:none;position:fixed;left:50%;top:66%;transform:translateX(-50%);padding:15px 26px;border:0;border-radius:40px;background:#ffd23f;color:#130b2b;font:800 18px system-ui,sans-serif;touch-action:manipulation;white-space:nowrap}</style></head><body>
+<canvas width="720" height="1280"></canvas><button id="s">Challenge a friend</button><script>
 // Hook Outlast v1: hold to grapple, release to fly, stay above the lava.
 function Game(seed){
 let s=seed>>>0;const rnd=()=>(s=(s*1664525+1013904223)>>>0)/4294967296;
@@ -49,6 +52,7 @@ function bot(g){ // demo pilot
  if(g.hook){return !(g.x>g.hook.x+45&&g.vy<40)}
  const a=g.pick();return !!a&&g.vy>-40&&a.x>g.x+10}
 
+const CREDITS=[];
 const cv=document.querySelector('canvas'),c=cv.getContext('2d');c.scale(2,2);
 let g=Game(Date.now()),hold=false,on=false,best=0,died=0,last=0;
 try{best=+localStorage.getItem('hookbest')||0}catch(e){}
@@ -57,14 +61,18 @@ function beep(a,b,d,v){try{ac=ac||new AudioContext();ac.resume();const o=ac.crea
 function down(e){e.preventDefault();if(g.dead){if(performance.now()-died<600)return;g=Game(Date.now());on=true}on=true;hold=true}
 function up(){hold=false}
 addEventListener('pointerdown',down);addEventListener('pointerup',up);addEventListener('blur',up);addEventListener('contextmenu',e=>e.preventDefault());addEventListener('pointercancel',up);
-addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat)down(e)});addEventListener('keyup',e=>{if(e.code==='Space')up()});
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&e.target!==sb)down(e)});addEventListener('keyup',e=>{if(e.code==='Space')up()});
+const sb=document.getElementById('s');sb.addEventListener('pointerdown',e=>e.stopPropagation());
+sb.onclick=async()=>{const text="I lasted "+g.t.toFixed(1)+"s in Hook Outlast. Beat me:",url="https://markeyau.github.io/hook-outlast/";
+try{if(navigator.share)await navigator.share({text,url});else{await navigator.clipboard.writeText(text+" "+url);sb.textContent="Copied. Paste it to a friend";setTimeout(()=>sb.textContent="Challenge a friend",2000)}}catch(e){}};
 function txt(t,y,s){c.font=`800 ${s}px system-ui,sans-serif`;c.textAlign="center";c.fillStyle="#fff";c.fillText(t,180,y)}
 function frame(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;
 if(on&&!g.dead){g.step(dt,hold);if(g.dead){died=performance.now();best=Math.max(best,g.t);try{localStorage.setItem('hookbest',best)}catch(e){}}}
 g.draw(c);
 if(!!g.hook&&!was)beep(500,1200,.09,.12);was=!!g.hook;if(g.dead&&!wasDead)beep(400,60,.6,.2);wasDead=g.dead;
-if(!on){txt("HOOK OUTLAST",300,34);txt("Hold to grapple, release to fly",340,17);txt("Tap to start",380,20);txt("v1  ·  @spintobuild",430,15)}
+if(!on){txt("HOOK OUTLAST",300,34);txt("Hold to grapple, release to fly",340,17);txt("Tap to start",380,20);txt("v1  ·  @spintobuild",430,15);if(CREDITS.length)txt("Built by "+CREDITS.slice(-3).join(", "),470,13)}
 if(g.dead){txt("Into the lava!",290,32);txt("Best "+best.toFixed(1)+"s",330,20);txt("Tap to restart",370,20)}
+sb.style.display=g.dead?"block":"none";
 requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 </script></body></html>
