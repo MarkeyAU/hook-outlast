@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hook Outlast</title>
 <meta name="description" content="Hold to swing, let go to fly, don't touch the lava. Strangers decide what gets added next.">
-<meta property="og:title" content="Hook Outlast: can you beat my time?"><meta property="og:description" content="Free, plays in your browser. The top comment decides what gets added next.">
+<meta property="og:title" content="Hook Outlast: can you beat my distance?"><meta property="og:description" content="Free, plays in your browser. The top comment decides what gets added next.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://markeyau.github.io/hook-outlast/"><meta property="og:image" content="https://markeyau.github.io/hook-outlast/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="Hook Outlast is a one-button survival game. Hold to fire a grappling hook, release to fly, dodge falling rocks and stay above rising lava. Neon side-scrolling arcade style.">
 <style>body{margin:0;background:#130b2b;color:#fff;font:600 15px system-ui,sans-serif;display:flex;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}canvas{width:min(100vw,56.25vh);height:auto;display:block}#s{display:none;position:fixed;left:50%;top:66%;transform:translateX(-50%);padding:15px 26px;border:0;border-radius:40px;background:#ffd23f;color:#130b2b;font:800 18px system-ui,sans-serif;touch-action:manipulation;white-space:nowrap}</style></head><body>
@@ -22,7 +22,7 @@ if(g.hook){const dx=g.x-g.hook.x,dy=g.y-g.hook.y,d=Math.hypot(dx,dy);g.len=Math.
  g.vx+=130*dt}
 g.vx=Math.max(-250,Math.min(330,g.vx));g.x+=g.vx*dt;g.y+=g.vy*dt;
 if(g.y<14){g.y=14;g.vy=Math.abs(g.vy)*.3}
-g.cam=Math.max(g.cam+(g.t>3?Math.min(190,40+g.t*2)*dt:0),g.x-120);if(g.hook&&g.hook.x<g.cam-5)g.hook=null;if(g.x<g.cam+10){g.x=g.cam+10;g.vx=Math.abs(g.vx)*.5}
+g.cam=Math.max(g.cam+(g.t>3?Math.min(190,40+g.t*2)*dt:0),g.x-120);if(g.hook&&g.hook.x<g.cam-5)g.hook=null;g.far=Math.max(g.far||80,g.x);g.dist=Math.floor((g.far-80)/10);if(g.x<g.cam+10){g.x=g.cam+10;g.vx=Math.abs(g.vx)*.5}
 g.lava=Math.max(520,610-g.t*2.5);
 g.next-=dt;if(g.t>4&&g.next<0){g.next=Math.max(.7,2.2-g.t/30);g.rocks.push({x:g.cam+150+rnd()*260,y:-20,v:120+rnd()*80})}
 for(const r of g.rocks){r.y+=r.v*dt;if(Math.hypot(r.x-g.x,r.y-g.y)<24){g.vy=260;g.vx*=.4;g.hook=null;r.y=999}}
@@ -46,7 +46,7 @@ const scared=g.y>g.lava-130;for(const ex of [1,10]){dot(px+ex,g.y-3,scared?5:4,"
 for(const r of g.rocks){const x=X(r.x);glow(x,r.y-14,30,"255,140,60",.5);c.fillStyle="#9b86c9";c.beginPath();for(let i=0;i<7;i++){const q=i*.9+r.x,d=i%2?11:16;c.lineTo(x+d*Math.cos(q),r.y+d*Math.sin(q))}c.fill()}
 for(const [off,col,amp] of [[-7,"#ffb02e",9],[4,"#ff6a2b",7],[26,"#e8362f",6]]){c.fillStyle=col;c.beginPath();c.moveTo(0,640);for(let x=0;x<=360;x+=8)c.lineTo(x,g.lava+off+Math.sin((x+g.cam)/28+T*4+off)*amp+Math.sin(x/11-T*6)*2);c.lineTo(360,640);c.fill()}
 for(let i=0;i<22;i++){const p=(T*(.35+i%5*.08)+i*.137)%1;dot(((i*83-g.cam*.6)%360+360)%360,g.lava-p*190,2.6*(1-p),`rgba(255,200,90,${1-p})`)}
-c.fillStyle="#fff";c.font="900 30px system-ui,sans-serif";c.textAlign="center";c.fillText(T.toFixed(1)+"s",180,44)};
+c.fillStyle="#fff";c.font="900 30px system-ui,sans-serif";c.textAlign="center";c.fillText((g.dist||0)+"m",180,44)};
 return g}
 function bot(g){ // demo pilot
  if(g.hook){return !(g.x>g.hook.x+45&&g.vy<40)}
@@ -55,7 +55,7 @@ function bot(g){ // demo pilot
 const CREDITS=[];
 const cv=document.querySelector('canvas'),c=cv.getContext('2d');c.scale(2,2);
 let g=Game(Date.now()),hold=false,on=false,best=0,died=0,last=0;
-try{best=+localStorage.getItem('hookbest')||0}catch(e){}
+try{best=+localStorage.getItem('hookbestm')||0}catch(e){}
 let ac,was=false,wasDead=false;
 function beep(a,b,d,v){try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),n=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d);n.gain.setValueAtTime(v,t);n.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(n).connect(ac.destination);o.start();o.stop(t+d)}catch(e){}}
 function down(e){e.preventDefault();if(g.dead){if(performance.now()-died<600)return;g=Game(Date.now());on=true}on=true;hold=true}
@@ -63,15 +63,15 @@ function up(){hold=false}
 addEventListener('pointerdown',down);addEventListener('pointerup',up);addEventListener('blur',up);addEventListener('contextmenu',e=>e.preventDefault());addEventListener('pointercancel',up);
 addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&e.target!==sb)down(e)});addEventListener('keyup',e=>{if(e.code==='Space')up()});
 const sb=document.getElementById('s');sb.addEventListener('pointerdown',e=>e.stopPropagation());
-sb.onclick=async()=>{const text="I lasted "+g.t.toFixed(1)+"s in Hook Outlast. Beat me:",url="https://markeyau.github.io/hook-outlast/";
+sb.onclick=async()=>{const text="I made it "+(g.dist||0)+"m in Hook Outlast. Beat me:",url="https://markeyau.github.io/hook-outlast/";
 try{if(navigator.share)await navigator.share({text,url});else{await navigator.clipboard.writeText(text+" "+url);sb.textContent="Copied. Paste it to a friend";setTimeout(()=>sb.textContent="Challenge a friend",2000)}}catch(e){}};
 function txt(t,y,s){c.font=`800 ${s}px system-ui,sans-serif`;c.textAlign="center";c.fillStyle="#fff";c.fillText(t,180,y)}
 function frame(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;
-if(on&&!g.dead){g.step(dt,hold);if(g.dead){died=performance.now();best=Math.max(best,g.t);try{localStorage.setItem('hookbest',best)}catch(e){}}}
+if(on&&!g.dead){g.step(dt,hold);if(g.dead){died=performance.now();best=Math.max(best,g.dist||0);try{localStorage.setItem('hookbestm',best)}catch(e){}}}
 g.draw(c);
 if(!!g.hook&&!was)beep(500,1200,.09,.12);was=!!g.hook;if(g.dead&&!wasDead)beep(400,60,.6,.2);wasDead=g.dead;
 if(!on){txt("HOOK OUTLAST",300,34);txt("Hold to grapple, release to fly",340,17);txt("Tap to start",380,20);txt("v1  ·  @spintobuild",430,15);if(CREDITS.length)txt("Built by "+CREDITS.slice(-3).join(", "),470,13)}
-if(g.dead){txt("Into the lava!",290,32);txt("Best "+best.toFixed(1)+"s",330,20);txt("Tap to restart",370,20)}
+if(g.dead){txt("Into the lava!",290,32);txt("Best "+best+"m",330,20);txt("Tap to restart",370,20)}
 sb.style.display=g.dead?"block":"none";
 requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
