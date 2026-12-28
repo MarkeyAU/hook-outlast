@@ -14,7 +14,7 @@ function fill(){while(g.anchors.at(-1).x<g.cam+800)g.anchors.push({x:g.anchors.a
 fill();
 g.pick=()=>{let b=null,d=1e9;for(const a of g.anchors){if(a.y>g.y-30)continue;const q=Math.hypot(a.x-(g.x+90),a.y-(g.y-130));if(q<d&&Math.hypot(a.x-g.x,a.y-g.y)<300){d=q;b=a}}return b};
 g.step=(dt,hold)=>{if(g.dead)return;g.t+=dt;
-if(hold&&!g.hook){g.hook=g.pick();if(g.hook)g.len=Math.hypot(g.x-g.hook.x,g.y-g.hook.y)}
+if(!hold)g.used=false;if(hold&&!g.hook&&!g.used){g.hook=g.pick();if(g.hook)g.used=true;if(g.hook)g.len=Math.hypot(g.x-g.hook.x,g.y-g.hook.y)}
 if(!hold)g.hook=null;
 g.vy+=620*dt;
 if(g.hook){const dx=g.x-g.hook.x,dy=g.y-g.hook.y,d=Math.hypot(dx,dy);g.len=Math.max(70,g.len-35*dt);
@@ -22,7 +22,7 @@ if(g.hook){const dx=g.x-g.hook.x,dy=g.y-g.hook.y,d=Math.hypot(dx,dy);g.len=Math.
  g.vx+=130*dt}
 g.vx=Math.max(-250,Math.min(330,g.vx));g.x+=g.vx*dt;g.y+=g.vy*dt;
 if(g.y<14){g.y=14;g.vy=Math.abs(g.vy)*.3}
-g.cam=Math.max(g.cam,g.x-120);if(g.x<g.cam+10){g.x=g.cam+10;g.vx=Math.abs(g.vx)*.5}
+g.cam=Math.max(g.cam+(g.t>3?Math.min(190,40+g.t*2)*dt:0),g.x-120);if(g.hook&&g.hook.x<g.cam-5)g.hook=null;if(g.x<g.cam+10){g.x=g.cam+10;g.vx=Math.abs(g.vx)*.5}
 g.lava=Math.max(520,610-g.t*2.5);
 g.next-=dt;if(g.t>4&&g.next<0){g.next=Math.max(.7,2.2-g.t/30);g.rocks.push({x:g.cam+150+rnd()*260,y:-20,v:120+rnd()*80})}
 for(const r of g.rocks){r.y+=r.v*dt;if(Math.hypot(r.x-g.x,r.y-g.y)<24){g.vy=260;g.vx*=.4;g.hook=null;r.y=999}}
@@ -50,7 +50,7 @@ c.fillStyle="#fff";c.font="900 30px system-ui,sans-serif";c.textAlign="center";c
 return g}
 function bot(g){ // demo pilot
  if(g.hook){return !(g.x>g.hook.x+45&&g.vy<40)}
- const a=g.pick();return !!a&&g.vy>-40&&a.x>g.x+10}
+ if(g.used)return false;const a=g.pick();return !!a&&g.vy>-40&&a.x>g.x+10}
 
 const CREDITS=[];
 const cv=document.querySelector('canvas'),c=cv.getContext('2d');c.scale(2,2);
