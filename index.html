@@ -8,7 +8,8 @@
 <canvas width="720" height="1280"></canvas><button id="s">Challenge a friend</button><script>
 // Hook Outlast v1: hold to grapple, release to fly, stay above the lava.
 // Switches for tested features. Turn one on with e.g. const ON={shark:1}. Off = the plain game, same physics.
-const ON={boss:1,fight:1};
+const ON={boss:1,fight:1,guy:1};
+const GUY="little guy"; // day 3: he does nothing. He is only drawn, he never touches the rules of the game
 const BOSS="LITO"; // name shown over the boss: letters and numbers only, max 12
 function Game(seed){
 let s=seed>>>0;const rnd=()=>(s=(s*1664525+1013904223)>>>0)/4294967296;
@@ -23,7 +24,7 @@ g.threats=()=>g.rocks.concat(g.foes);
 g.save=()=>{if(!g.shield)return false;g.shield=0;g.shake=.5;burst(g.x,g.y,26,"120,235,255",230);return true};
 const die=by=>{g.dead=true;g.by=by;g.hook=null;g.shake=1;burst(g.x,g.y,30,by=="lava"?"255,190,70":"255,77,141",230,200);burst(g.x,Math.min(g.y,g.lava),22,"255,90,40",170,300)};
 // the thing viewers asked for, when it is on screen (the video points at it)
-g.star=()=>{const on=o=>o&&o.x>g.cam+15&&o.x<g.cam+345&&o.y>20&&o.y<g.lava+10;return g.foes.find(on)||g.items.find(on)||(g.boss&&g.boss.up>.5?{x:g.cam+270,y:g.lava-70}:null)||(g.shield||g.jet>0||g.t-g.flip<.5?{x:g.x,y:g.y}:null)};
+g.star=()=>{if(ON.guy&&g.t>.2)return {x:g.cam+64,y:g.lava-34};const on=o=>o&&o.x>g.cam+15&&o.x<g.cam+345&&o.y>20&&o.y<g.lava+10;return g.foes.find(on)||g.items.find(on)||(g.boss&&g.boss.up>.5?{x:g.cam+270,y:g.lava-70}:null)||(g.shield||g.jet>0||g.t-g.flip<.5?{x:g.x,y:g.y}:null)};
 function extras(dt,hold){
 if(ON.shark||ON.boss){g.nextFoe-=dt;if(g.nextFoe<0){g.nextFoe=Math.max(1.3,2.7-g.t/30);
  if(ON.shark){const x=g.x+130+rnd()*70;g.foes.push({k:"shark",x,y:g.lava+30,vx:-35,vy:-560-rnd()*70});burst(x,g.lava,22,"255,190,70",150,220)}
@@ -39,7 +40,7 @@ for(const f of g.foes){f.vy+=620*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;const q=Math.hypot
  if(q<R&&!f.done){f.done=1;if(!g.save()){if(f.k=="shark"){die("shark");return}g.vy=250;g.vx*=.4;g.hook=null;g.shake=.7;burst(f.x,f.y,20,"255,140,60",220)}}else if(q<R+24&&!f.near){f.near=1;g.near=g.t}}
 g.foes=g.foes.filter(f=>f.y<g.lava+60&&!(f.done&&f.k=="fire"));
 if(ON.shield||ON.jetpack){g.nextItem-=dt;if(g.nextItem<0&&!g.shield&&g.jet<=0){g.nextItem=5;g.items.push({k:ON.shield?"shield":"jet",x:g.x+230,y:130+rnd()*110})}}
-for(const o of g.items){const q=Math.hypot(o.x-g.x,o.y-g.y);if(q<130){o.x+=(g.x-o.x)*dt*5;o.y+=(g.y-o.y)*dt*5}if(q<30){o.got=1;burst(o.x,o.y,20,"120,235,255",190);if(o.k=="bomb")g.shots.push({sx:o.x,sy:o.y,sc:g.cam,x:o.x,y:o.y,t:0});else if(o.k=="shield")g.shield=1;else g.jet=2.4}}
+for(const o of g.items){const q=Math.hypot(o.x-g.x,o.y-g.y);if(q<130){o.x+=(g.x-o.x)*dt*14;o.y+=(g.y-o.y)*dt*14}if(q<30){o.got=1;burst(o.x,o.y,20,"120,235,255",190);if(o.k=="bomb")g.shots.push({sx:o.x,sy:o.y,sc:g.cam,x:o.x,y:o.y,t:0});else if(o.k=="shield")g.shield=1;else g.jet=2.4}}
 g.items=g.items.filter(o=>!o.got&&o.x>g.cam-40);
 if(g.jet>0){g.jet-=dt;if(hold||g.y>g.lava-190){g.hook=null;g.vy=Math.max(-250,g.vy-1750*dt);g.vx=Math.max(g.vx,210);if((g.t*60|0)%2)burst(g.x-8,g.y+14,2,"255,170,60",70,-160)}}}
 g.step=(dt,hold)=>{g.tick(dt);if(g.dead){g.since+=dt;return}g.t+=dt;
@@ -76,6 +77,15 @@ if(ON.fight&&g.boss&&g.boss.up>0){const b=g.boss,bx=270+Math.sin(T*1.7)*6,by=g.l
  for(let i=0;i<(b.hats||0);i++){const y=by-50-i*30;c.fillStyle=["#22c7f2","#1fd18a","#ffd23f","#ff8a2b","#8a5cff","#fff"][i];c.beginPath();c.moveTo(bx-19,y);c.lineTo(bx+Math.sin(T*3+i)*4,y-40);c.lineTo(bx+19,y);c.fill();dot(bx+Math.sin(T*3+i)*4,y-41,5,"#fff")}
  if(BOSS&&!g.noName&&!(b.down>0)){const y=by-92-(b.hats?b.hats*30+18:0);c.font="900 21px system-ui,sans-serif";c.textAlign="center";c.textBaseline="alphabetic";c.lineJoin="round";c.lineWidth=5;c.strokeStyle="#130b2b";c.strokeText(BOSS,bx,y);c.fillStyle="#fff";c.fillText(BOSS,bx,y)}
  if(!(b.down>0))for(let i=0;i<3;i++){const x=bx-26+i*26,y=by-66-(b.hats?b.hats*30+18:0);c.fillStyle=i<b.hp?"#ff3d5f":"rgba(255,255,255,.25)";c.beginPath();c.moveTo(x,y+8);c.bezierCurveTo(x-16,y-4,x-7,y-14,x,y-5);c.bezierCurveTo(x+7,y-14,x+16,y-4,x,y+8);c.fill()}}
+if(ON.guy&&!g.hideGuy){ // the little guy: stands on his rock in the lava, blinks sometimes, helps never
+ const x=64,y=g.lava-8+Math.sin(T*1.6)*2;glow(x,y-30,62,"140,255,200",.4);
+ c.fillStyle="#3b2a57";c.beginPath();c.ellipse(x,y+9,36,13,0,0,7);c.fill();c.fillStyle="#6d5796";c.beginPath();c.ellipse(x,y+4,33,9,0,0,7);c.fill();
+ c.lineCap="round";c.strokeStyle="#4fbf95";c.lineWidth=6;for(const k of [-1,1]){c.beginPath();c.moveTo(x+k*8,y-14);c.lineTo(x+k*8,y+1);c.stroke();c.beginPath();c.moveTo(x+k*18,y-34);c.lineTo(x+k*22,y-19);c.stroke()}
+ c.fillStyle="#8af0c4";c.beginPath();c.roundRect(x-20,y-58,40,47,15);c.fill();c.fillStyle="#c9ffe8";c.beginPath();c.ellipse(x-9,y-49,6,4,-.5,0,7);c.fill();
+ c.strokeStyle="#4fbf95";c.lineWidth=3;c.beginPath();c.moveTo(x,y-58);c.quadraticCurveTo(x+1,y-68,x+8,y-69);c.stroke();
+ c.strokeStyle=c.fillStyle="#130b2b";c.lineWidth=2.5;if(T%4.3<.14)for(const k of [-8,8]){c.beginPath();c.moveTo(x+k-3,y-38);c.lineTo(x+k+3,y-38);c.stroke()}else for(const k of [-8,8])dot(x+k,y-38,3.2,"#130b2b");
+ c.beginPath();c.moveTo(x-5,y-27);c.lineTo(x+5,y-27);c.stroke();
+ if(!g.noGuy){c.font="800 14px system-ui,sans-serif";c.textAlign="center";c.textBaseline="alphabetic";c.lineJoin="round";c.lineWidth=4;c.strokeStyle="#130b2b";c.strokeText(GUY,x,y-76);c.fillStyle="#fff";c.fillText(GUY,x,y-76)}}
 const bomb=(x,y,z=1)=>{glow(x,y,40*z,"255,240,160",.7);dot(x,y,13*z,"#1b1b2b");dot(x-4*z,y-4*z,3.5*z,"#8f95b5");c.strokeStyle="#c9a66b";c.lineWidth=3;c.beginPath();c.moveTo(x+7*z,y-9*z);c.quadraticCurveTo(x+13*z,y-20*z,x+18*z,y-16*z);c.stroke();dot(x+18*z,y-16*z,3+2*Math.sin(T*40),"#ffb02e")};
 for(const o of g.items)if(o.k=="bomb")bomb(X(o.x),o.y+Math.sin(T*5)*4,1.15);for(const q of g.shots||[])bomb(X(q.x),q.y,1.2);
 for(const a of g.anchors){const on=a===g.hook,x=X(a.x);glow(x,a.y,on?36:26,on?"255,210,63":"46,196,241",.65);dot(x,a.y,11,on?"#ffd23f":"#2ec4f1");dot(x,a.y,5,"#fff")}
@@ -107,7 +117,7 @@ function bot(g){ // demo pilot
  if(g.used)return false;const a=g.pick();return !!a&&g.vy>-40&&a.x>g.x+10}
 
 const CREDITS=[];
-const SAY=["Into the lava!","The lava says thanks.","That was a choice.","Bold strategy.","Warm in there?","He had a family.","Gravity 1, you 0.","So close. Not really.","Blame the comments.","Lito says hi.","Beaten by a man in a party hat."];
+const SAY=["Into the lava!","The lava says thanks.","That was a choice.","Bold strategy.","Warm in there?","He had a family.","Gravity 1, you 0.","So close. Not really.","Blame the comments.","Lito says hi.","Beaten by a man in a party hat.","The little guy did nothing.","He watched. That's all.","He could have helped."];
 const cv=document.querySelector('canvas'),c=cv.getContext('2d');c.scale(2,2);
 let g=Game(Date.now()),hold=false,on=false,best=0,died=0,last=0;
 try{best=+localStorage.getItem('hookbestm')||0}catch(e){}
@@ -126,7 +136,7 @@ if(on&&!g.dead){g.step(dt,hold);if(g.dead){died=performance.now();best=Math.max(
 else if(g.dead)g.step(dt,false);
 g.draw(c);
 if(!!g.hook&&!was)beep(500,1200,.09,.12);was=!!g.hook;if(g.dead&&!wasDead)beep(400,60,.6,.2);wasDead=g.dead;
-if(!on){txt("HOOK OUTLAST",300,34);txt("Hold to grapple, release to fly",340,17);txt("Tap to start",380,20);txt("v2  ·  @spintobuild",430,15);if(CREDITS.length)txt("Built by "+CREDITS.slice(-3).join(", "),470,13)}
+if(!on){txt("HOOK OUTLAST",300,34);txt("Hold to grapple, release to fly",340,17);txt("Tap to start",380,20);txt("v3  ·  @spintobuild",430,15);if(CREDITS.length)txt("Built by "+CREDITS.slice(-3).join(", "),470,13)}
 if(g.dead){txt(SAY[Math.floor(g.far||0)%SAY.length],290,30);txt("Best "+best+"m",330,20);txt("Tap to restart",370,20)}
 sb.style.display=g.dead?"block":"none";
 requestAnimationFrame(frame)}
