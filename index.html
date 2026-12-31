@@ -4,12 +4,12 @@
 <meta property="og:title" content="Hook Outlast: can you beat my distance?"><meta property="og:description" content="Free, plays in your browser. The top comment decides what gets added next.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://markeyau.github.io/hook-outlast/"><meta property="og:image" content="https://markeyau.github.io/hook-outlast/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="Hook Outlast is a one-button survival game. Hold to fire a grappling hook, release to fly, dodge falling rocks and stay above rising lava. Neon side-scrolling arcade style.">
-<style>body{margin:0;background:#130b2b;color:#fff;font:600 15px system-ui,sans-serif;display:flex;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}canvas{width:min(100vw,56.25vh);height:auto;display:block}#s{display:none;position:fixed;left:50%;top:66%;transform:translateX(-50%);padding:15px 26px;border:0;border-radius:40px;background:#ffd23f;color:#130b2b;font:800 18px system-ui,sans-serif;touch-action:manipulation;white-space:nowrap}</style></head><body>
+<style>body{margin:0;background:#130b2b;color:#fff;font:600 15px system-ui,sans-serif;display:flex;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}canvas{width:min(100vw,56.25vh);height:auto;display:block}#s{display:none;position:fixed;left:50%;top:86%;transform:translateX(-50%);padding:15px 26px;border:0;border-radius:40px;background:#ffd23f;color:#130b2b;font:800 18px system-ui,sans-serif;touch-action:manipulation;white-space:nowrap}</style></head><body>
 <canvas width="720" height="1280"></canvas><button id="s">Challenge a friend</button><script>
 // Hook Outlast v1: hold to grapple, release to fly, stay above the lava.
 // Switches for tested features. Turn one on with e.g. const ON={shark:1}. Off = the plain game, same physics.
 const ON={boss:1,fight:1,guy:1};
-const GUY="little guy"; // day 3: he does nothing. He is only drawn, he never touches the rules of the game
+const GUY="Little Billy"; // day 3: he does nothing. Day 4: the wheel named him. He has a badge, and when you fall he thinks you are saying hi. He is only drawn, he never touches the rules of the game
 const BOSS="LITO"; // name shown over the boss: letters and numbers only, max 12
 function Game(seed){
 let s=seed>>>0;const rnd=()=>(s=(s*1664525+1013904223)>>>0)/4294967296;
@@ -77,14 +77,19 @@ if(ON.fight&&g.boss&&g.boss.up>0){const b=g.boss,bx=270+Math.sin(T*1.7)*6,by=g.l
  for(let i=0;i<(b.hats||0);i++){const y=by-50-i*30;c.fillStyle=["#22c7f2","#1fd18a","#ffd23f","#ff8a2b","#8a5cff","#fff"][i];c.beginPath();c.moveTo(bx-19,y);c.lineTo(bx+Math.sin(T*3+i)*4,y-40);c.lineTo(bx+19,y);c.fill();dot(bx+Math.sin(T*3+i)*4,y-41,5,"#fff")}
  if(BOSS&&!g.noName&&!(b.down>0)){const y=by-92-(b.hats?b.hats*30+18:0);c.font="900 21px system-ui,sans-serif";c.textAlign="center";c.textBaseline="alphabetic";c.lineJoin="round";c.lineWidth=5;c.strokeStyle="#130b2b";c.strokeText(BOSS,bx,y);c.fillStyle="#fff";c.fillText(BOSS,bx,y)}
  if(!(b.down>0))for(let i=0;i<3;i++){const x=bx-26+i*26,y=by-66-(b.hats?b.hats*30+18:0);c.fillStyle=i<b.hp?"#ff3d5f":"rgba(255,255,255,.25)";c.beginPath();c.moveTo(x,y+8);c.bezierCurveTo(x-16,y-4,x-7,y-14,x,y-5);c.bezierCurveTo(x+7,y-14,x+16,y-4,x,y+8);c.fill()}}
-if(ON.guy&&!g.hideGuy){ // the little guy: stands on his rock in the lava, blinks sometimes, helps never
+if(ON.guy&&!g.hideGuy){ // Little Billy: admires his badge, watches you, waves hello when you fall. g.act (video only) overrides: mouth flat|smile|frown|o, brow -1..1, arms 0..1, wave 0..1 (right arm), look/lookY, blink, tilt, tear 0..1
+ const near=g.y>g.lava-190&&g.vy>60&&!g.dead,hi=g.dead||near,peek=!hi&&T%6>4.2,A={mouth:hi||peek?"smile":"flat",brow:0,arms:0,wave:g.dead?1:near?Math.min(1,(g.y-g.lava+190)/60):0,look:Math.max(-3,Math.min(3,(g.x-g.cam-64)/40)),lookY:peek?4:Math.max(-3,Math.min(2,(g.y-g.lava+34)/80)),blink:T%4.3<.14,tilt:0,tear:0,...g.act};
  const x=64,y=g.lava-8+Math.sin(T*1.6)*2;glow(x,y-30,62,"140,255,200",.4);
  c.fillStyle="#3b2a57";c.beginPath();c.ellipse(x,y+9,36,13,0,0,7);c.fill();c.fillStyle="#6d5796";c.beginPath();c.ellipse(x,y+4,33,9,0,0,7);c.fill();
- c.lineCap="round";c.strokeStyle="#4fbf95";c.lineWidth=6;for(const k of [-1,1]){c.beginPath();c.moveTo(x+k*8,y-14);c.lineTo(x+k*8,y+1);c.stroke();c.beginPath();c.moveTo(x+k*18,y-34);c.lineTo(x+k*22,y-19);c.stroke()}
+ c.save();c.translate(x,y);c.rotate(A.tilt);c.translate(-x,-y);
+ c.lineCap="round";c.strokeStyle="#4fbf95";c.lineWidth=6;for(const k of [-1,1]){const u=Math.max(A.arms,k>0?A.wave:0),sh=u>.6?Math.sin((g.wt??T)*(A.mouth=="smile"?13:7))*(A.mouth=="smile"?8:2):0;c.beginPath();c.moveTo(x+k*8,y-14);c.lineTo(x+k*8,y+1);c.stroke();c.beginPath();c.moveTo(x+k*18,y-34);c.lineTo(x+k*(22+u*8)+sh,y-19-u*36);c.stroke()}
  c.fillStyle="#8af0c4";c.beginPath();c.roundRect(x-20,y-58,40,47,15);c.fill();c.fillStyle="#c9ffe8";c.beginPath();c.ellipse(x-9,y-49,6,4,-.5,0,7);c.fill();
  c.strokeStyle="#4fbf95";c.lineWidth=3;c.beginPath();c.moveTo(x,y-58);c.quadraticCurveTo(x+1,y-68,x+8,y-69);c.stroke();
- c.strokeStyle=c.fillStyle="#130b2b";c.lineWidth=2.5;if(T%4.3<.14)for(const k of [-8,8]){c.beginPath();c.moveTo(x+k-3,y-38);c.lineTo(x+k+3,y-38);c.stroke()}else for(const k of [-8,8])dot(x+k,y-38,3.2,"#130b2b");
- c.beginPath();c.moveTo(x-5,y-27);c.lineTo(x+5,y-27);c.stroke();
+ c.save();c.translate(x,y-17);c.rotate(-.06);c.fillStyle="#fff";c.beginPath();c.roundRect(-16,-6.5,32,13,2.5);c.fill();c.fillStyle="#e8362f";c.beginPath();c.roundRect(-16,-6.5,32,4,2);c.fill();c.fillStyle="#130b2b";c.font="900 8px system-ui,sans-serif";c.textAlign="center";c.textBaseline="alphabetic";c.fillText("BILLY",0,4.8);c.restore();
+ const ex=A.look,ey=y-38+A.lookY;c.strokeStyle="#130b2b";c.lineWidth=2.5;for(const k of [-8,8]){if(A.blink){c.beginPath();c.moveTo(x+k-3+ex,ey);c.lineTo(x+k+3+ex,ey);c.stroke()}else dot(x+k+ex,ey,3.2,"#130b2b");if(A.brow){const q=Math.sign(k)*A.brow*3;c.beginPath();c.moveTo(x+k-4+ex,ey-7+(k<0?q:-q)*-1);c.lineTo(x+k+4+ex,ey-7-(k<0?q:-q)*-1);c.stroke()}}
+ const mx=x+ex*.7,my=y-28+A.lookY*.35;c.beginPath();if(A.mouth=="smile")c.arc(mx,my-2,5,.25,Math.PI-.25);else if(A.mouth=="frown")c.arc(mx,my+4,5,Math.PI+.3,-.3);else if(A.mouth!="o"){c.moveTo(mx-5,my);c.lineTo(mx+5,my)}c.stroke();if(A.mouth=="o")dot(mx,my,3.2,"#130b2b");
+ if(A.tear>0)dot(x+11+ex,ey+5+A.tear*16,2.6,"#9be4ff");
+ c.restore();
  if(!g.noGuy){c.font="800 14px system-ui,sans-serif";c.textAlign="center";c.textBaseline="alphabetic";c.lineJoin="round";c.lineWidth=4;c.strokeStyle="#130b2b";c.strokeText(GUY,x,y-76);c.fillStyle="#fff";c.fillText(GUY,x,y-76)}}
 const bomb=(x,y,z=1)=>{glow(x,y,40*z,"255,240,160",.7);dot(x,y,13*z,"#1b1b2b");dot(x-4*z,y-4*z,3.5*z,"#8f95b5");c.strokeStyle="#c9a66b";c.lineWidth=3;c.beginPath();c.moveTo(x+7*z,y-9*z);c.quadraticCurveTo(x+13*z,y-20*z,x+18*z,y-16*z);c.stroke();dot(x+18*z,y-16*z,3+2*Math.sin(T*40),"#ffb02e")};
 for(const o of g.items)if(o.k=="bomb")bomb(X(o.x),o.y+Math.sin(T*5)*4,1.15);for(const q of g.shots||[])bomb(X(q.x),q.y,1.2);
@@ -99,6 +104,7 @@ for(const ex of [1,10]){if(phew){c.strokeStyle="#130b2b";c.lineWidth=2;c.beginPa
 if(scared)dot(px+6,g.y+7,3.4,"#7a0f35");else{c.strokeStyle="#7a0f35";c.lineWidth=2;c.beginPath();c.arc(px+6,g.y+3,g.hook||phew?4:2.5,.2,Math.PI-.2);c.stroke()}
 if(scared&&!g.dead)dot(px-9,g.y-13-(T*30%6),2.2,"#9be4ff");
 if(g.shield){c.strokeStyle="#8ff0ff";c.lineWidth=3.5;c.beginPath();c.arc(px,g.y,27+Math.sin(T*8)*1.5,0,7);c.stroke();c.fillStyle="rgba(143,240,255,.18)";c.fill();dot(px-12,g.y-14,4,"rgba(255,255,255,.9)")}
+if(ON.guy&&!g.noName&&!g.dead&&!g.hook&&g.vy>60&&g.y>g.lava-150){const bx=Math.min(310,px+34),by=g.y-44;c.fillStyle="#fff";c.beginPath();c.roundRect(bx-36,by-15,72,28,13);c.fill();c.beginPath();c.moveTo(bx-22,by+10);c.lineTo(px+8,g.y-20);c.lineTo(bx-6,by+10);c.fill();c.fillStyle="#130b2b";c.font="900 17px system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("BILLY!",bx,by);c.textBaseline="alphabetic"}
 for(const r of g.rocks){const x=X(r.x);for(let k=5;k>0;k--)dot(x+Math.sin(T*20+k)*2,r.y-k*11,13-k*2,`rgba(255,${150-k*18},50,${.42-k*.06})`);glow(x,r.y,38,"255,140,60",.6);c.fillStyle="#b9a3ea";c.beginPath();for(let i=0;i<7;i++){const q=i*.9+r.x+T*3,d=i%2?15:21;c.lineTo(x+d*Math.cos(q),r.y+d*Math.sin(q))}c.fill()}
 for(const f of g.foes){const x=X(f.x),y=f.y;if(f.k=="fire"){for(let k=5;k>0;k--)dot(x-f.vx*k*.013,y-f.vy*k*.013,15-k*2,`rgba(255,${170-k*22},40,${.5-k*.08})`);glow(x,y,44,"255,120,40",.8);dot(x,y,15,"#ff7a2b");dot(x,y,9,"#ffe08a");continue}
  glow(x,y,62,"60,170,255",.45);c.save();c.translate(x,y);c.scale(-1,1);c.rotate(Math.atan2(f.vy,Math.max(60,-f.vx*2.2)));c.scale(1.15,1.15);
@@ -117,7 +123,7 @@ function bot(g){ // demo pilot
  if(g.used)return false;const a=g.pick();return !!a&&g.vy>-40&&a.x>g.x+10}
 
 const CREDITS=[];
-const SAY=["Into the lava!","The lava says thanks.","That was a choice.","Bold strategy.","Warm in there?","He had a family.","Gravity 1, you 0.","So close. Not really.","Blame the comments.","Lito says hi.","Beaten by a man in a party hat.","The little guy did nothing.","He watched. That's all.","He could have helped."];
+const SAY=["Into the lava!","The lava says thanks.","That was a choice.","Bold strategy.","Warm in there?","He had a family.","Gravity 1, you 0.","So close. Not really.","Blame the comments.","Lito says hi.","Beaten by a man in a party hat.","Billy waved.","Billy thought you said hi.","Billy says bye.","Billy had a great time."];
 const cv=document.querySelector('canvas'),c=cv.getContext('2d');c.scale(2,2);
 let g=Game(Date.now()),hold=false,on=false,best=0,died=0,last=0;
 try{best=+localStorage.getItem('hookbestm')||0}catch(e){}
@@ -136,7 +142,7 @@ if(on&&!g.dead){g.step(dt,hold);if(g.dead){died=performance.now();best=Math.max(
 else if(g.dead)g.step(dt,false);
 g.draw(c);
 if(!!g.hook&&!was)beep(500,1200,.09,.12);was=!!g.hook;if(g.dead&&!wasDead)beep(400,60,.6,.2);wasDead=g.dead;
-if(!on){txt("HOOK OUTLAST",300,34);txt("Hold to grapple, release to fly",340,17);txt("Tap to start",380,20);txt("v3  ·  @spintobuild",430,15);if(CREDITS.length)txt("Built by "+CREDITS.slice(-3).join(", "),470,13)}
+if(!on){txt("HOOK OUTLAST",300,34);txt("Hold to grapple, release to fly",340,17);txt("Tap to start",380,20);txt("v4  ·  @spintobuild",430,15);if(CREDITS.length)txt("Built by "+CREDITS.slice(-3).join(", "),470,13)}
 if(g.dead){txt(SAY[Math.floor(g.far||0)%SAY.length],290,30);txt("Best "+best+"m",330,20);txt("Tap to restart",370,20)}
 sb.style.display=g.dead?"block":"none";
 requestAnimationFrame(frame)}
