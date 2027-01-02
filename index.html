@@ -6,14 +6,14 @@
 <meta name="claude:search" content="Wake Up Billy is a one-thumb racing game for phones. Tap left or right to change lane, pass the other cars, and at night tap to wake the driver, who falls asleep.">
 <style>body{margin:0;background:#11142e;color:#fff;font:600 15px system-ui,sans-serif;display:flex;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}canvas{width:min(100vw,56.25vh);height:auto;display:block}#s,#o{display:none;position:fixed;left:50%;transform:translateX(-50%);touch-action:manipulation;white-space:nowrap}#s{top:86%;padding:15px 26px;border:0;border-radius:40px;background:#ffd23f;color:#130b2b;font:800 18px system-ui,sans-serif}#o{top:95.5%;color:#fff;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000}</style></head><body>
 <canvas width="720" height="1280"></canvas><button id="s">Challenge a friend</button><a id="o" href="season-1/">Play the old lava game</a><script>
-// Wake Up Billy v1 (season 2, day 5). Spun fairly: phone web + racing + night rules.
+// Wake Up Billy v2 (season 2, day 6). Spun fairly: phone web + racing + night rules. Day 6, from a comment the wheel picked: Billy has a suit. Lito tips his hat to it when you pass right beside him (+5 places). After the crash you see it was rented.
 // You start 100th. Tap left or right to change lane. Night rule: Billy falls asleep, the lights go out and the car drifts. A tap wakes him (that tap does not steer).
 // step(dt, tap): tap is -1, 1 or 0, one call per tap. Effects never call rnd(), so a seed always plays the same.
 const LITO="LITO";
 function Game(seed){
 let s=seed>>>0;const rnd=()=>(s=(s*1664525+1013904223)>>>0)/4294967296;for(let i=0;i<5;i++)rnd();
 const HY=225,BY=548,LX=[-.64,0,.64],COLS=["#3fa7ff","#ffb02e","#a46bff","#35d08a","#ff7ab8"];
-const g={t:0,since:0,dead:false,by:"",x:0,lane:1,cars:[],gone:0,passed:0,night:0,tired:0,asleep:false,slept:0,dir:1,shake:0,fx:[],waves:0,gap:20,run:0,bump:0,woke:-9,wokeN:0,hx:0};
+const g={t:0,since:0,dead:false,by:"",x:0,lane:1,cars:[],gone:0,passed:0,night:0,tired:0,asleep:false,slept:0,dir:1,shake:0,fx:[],waves:0,gap:20,run:0,bump:0,woke:-9,wokeN:0,hx:0,respect:-9,respects:0};
 g.place=()=>Math.max(1,100-g.passed);
 g.isNight=t=>t>8&&(t-8)%18<10;
 const nth=n=>n+(n%100>10&&n%100<14?"th":["th","st","nd","rd"][n%10]||"th");g.nth=(p=g.passed)=>nth(Math.max(1,100-p))+(p>99?" +"+(p-99):"");
@@ -21,7 +21,7 @@ g.rel=()=>Math.min(40,15+g.t*.26);
 const pr=(rx,D)=>{const k=1/Math.max(.35,1+D/6),far=1-Math.min(1,k);return [180+(rx*172-g.x*62)*k+Math.sin(g.run*.012)*95*far*far,HY+(BY-HY)*k,k]};g.pr=pr;
 const puff=(x,y,n,col,sp)=>{for(let i=0;i<n;i++){const a=i*2.4+g.t*7,v=sp*(.4+(i*37%60)/60);g.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,l:.4+(i*53%50)/90,col,s:3+(i*29%30)/7})}};
 g.tick=dt=>{g.shake=Math.max(0,g.shake-dt*2.2);for(const p of g.fx){p.l-=dt;p.vy+=260*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}g.fx=g.fx.filter(p=>p.l>0)};
-const die=by=>{g.dead=true;g.by=by;g.shake=1;const [x,y]=pr(g.x,0);puff(x,y-20,30,"255,190,70",230);puff(x,y-10,20,"235,235,245",150)};
+const die=by=>{g.dead=true;g.by=by;g.shake=1;const [x,y]=pr(g.x,0);puff(x,y-20,30,"255,190,70",230);puff(x,y-10,20,"235,235,245",150);for(let i=0;i<9;i++)g.fx.push({x:x+(i-4)*5,y:y-50,vx:(i-4)*34,vy:-210-(i*53%90),l:1.5+(i%3)*.2,col:"255,255,255",s:9,paper:i+1})};
 function wave(D){g.waves++;const two=rnd()<Math.min(.75,.15+g.t/50),free=Math.floor(rnd()*3),L=[0,1,2].filter(l=>l!=free);if(!two)L.splice(rnd()<.5?0:1,1);
  L.forEach((l,i)=>g.cars.push({x:LX[l],l,D:D+(i?rnd()*2.5:0),lito:g.waves%9==4&&!i,col:COLS[Math.floor(rnd()*5)]}))}
 for(let D=36;D<66;D+=20)wave(D);
@@ -33,11 +33,11 @@ g.step=(dt,tap)=>{g.tick(dt);if(g.dead){g.since+=dt;return}g.t+=dt;const rel=g.r
  if(!g.asleep){if(g.night>.75&&g.isNight(g.t)){g.tired+=dt/Math.max(1.3,2.1-g.t*.006);if(g.tired>=1){g.asleep=true;g.slept=0;g.dir=g.x>.3?-1:g.x<-.3?1:rnd()<.5?-1:1}}else g.tired=Math.max(0,g.tired-dt*2)}
  const ox=g.x;if(g.asleep){g.slept+=dt;g.x+=g.dir*dt*Math.min(.75,.18+g.slept*.3)}else{const d=LX[g.lane]-g.x,m=(3.1+g.t*.012)*dt;g.x+=Math.abs(d)<m?d:Math.sign(d)*m}
  g.hx+=((g.x-ox)/dt*.09-g.hx)*Math.min(1,dt*12);
- for(const o of g.cars){o.D-=rel*dt*(o.lito?.8:1);if(!o.ok&&o.D<-1.3){o.ok=1;g.passed++;g.bump=g.t}if(Math.abs(o.D)<1.15&&Math.abs(o.x-g.x)<.43){g.hit=o;o.hit=1;die(o.lito?"lito":"car");return}}
+ for(const o of g.cars){o.D-=rel*dt*(o.lito?.8:1);if(!o.ok&&o.D<-1.3){o.ok=1;g.passed++;g.bump=g.t;if(o.lito&&!g.asleep&&Math.abs(o.x-g.x)<.9){g.passed+=5;g.respect=g.t;g.respects++}}if(Math.abs(o.D)<1.15&&Math.abs(o.x-g.x)<.43){g.hit=o;o.hit=1;die(o.lito?"lito":"car");return}}
  g.cars=g.cars.filter(o=>o.D>-3.4);const far=g.cars.reduce((a,o)=>Math.max(a,o.D),0),gp=Math.max(15,22-g.t*.08);if(far<66-gp)wave(far+gp);
  if(Math.abs(g.x)>1.02)die("ditch")};
 g.carAt=()=>{const [x,y]=pr(g.x,0);return [x,y-(g.dead?Math.max(0,Math.sin(Math.min(1,g.since/.7)*Math.PI))*70:0)]};
-g.tgt=n=>{const [x,y]=g.carAt();if(n=="guy")return [x,y-62];if(n=="player")return [x,y-40];if(n=="boss"){const o=g.cars.find(o=>o.lito);if(o){const q=pr(o.x,o.D);return [q[0],q[1]-30*q[2]]}}return [180,330]};
+g.tgt=n=>{const [x,y]=g.carAt();if(n=="guy")return [x,y-74];if(n=="player")return [x,y-40];if(n=="boss"){const o=g.cars.find(o=>o.lito);if(o){const q=pr(o.x,o.D);return [q[0],q[1]-30*q[2]]}}return [180,330]};
 g.star=()=>null;
 const mix=(a,b,k)=>{const h=q=>[1,3,5].map(i=>parseInt(q.substr(i,2),16)),A=h(a),B=h(b);return `rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*k)).join()})`};
 g.draw=c=>{const T=g.t+g.since,N=g.night,X0=-30,W=420;c.save();c.translate(Math.sin(T*97)*g.shake*7,Math.cos(T*83)*g.shake*7);
@@ -65,7 +65,10 @@ const car=(x,y,k,col,o={})=>{c.save();c.translate(x,y);c.rotate(o.rot||0);c.scal
  rr(-46,-20,17,23,5,"#1c1b2e");rr(29,-20,17,23,5,"#1c1b2e");if(!o.open){rr(-33,-62,66,40,14,o.dark);rr(-26,-56,52,24,8,mix("#cfeeff","#4a5596",N))}
  if(o.mid)o.mid();
  rr(-48,-38,96,30,11,col);rr(-48,-38,96,9,6,"rgba(255,255,255,.28)");rr(-50,-14,100,9,4,"#e9ebf7");rr(-44,-31,19,11,4,"#c4152f");rr(25,-31,19,11,4,"#c4152f");if(o.plate){rr(-20,-30,40,15,3,"#fff");c.fillStyle="#1a1533";c.font="900 10.5px system-ui,sans-serif";c.textAlign="center";c.textBaseline="alphabetic";c.fillText(o.plate,0,-18.5)}c.restore()};
-const rival=o=>{const [x,y,k]=pr(o.x,o.D);if(o.hit&&g.dead&&g.since>0){}car(x+(o.hit?g.since*40*(o.x>=g.x?1:-1)*Math.max(0,1-g.since):0),y,k*(o.lito?1.02:.92),o.lito?"#d3283a":o.col,{dark:o.lito?"#8e1626":"rgba(30,25,60,.55)",open:o.lito,plate:o.lito?LITO:"",mid:o.lito?()=>{dot(0,-58,26,"#c4242c");for(const q of [-1,1])poly([[q*14,-78],[q*32,-96],[q*25,-64]],"#ffcf5a");poly([[-14,-80],[Math.sin(T*3)*3,-112],[14,-80]],"#22c7f2");dot(Math.sin(T*3)*3,-113,5,"#fff")}:null});
+const rival=o=>{const [x,y,k]=pr(o.x,o.D);if(o.hit&&g.dead&&g.since>0){}car(x+(o.hit?g.since*40*(o.x>=g.x?1:-1)*Math.max(0,1-g.since):0),y,k*(o.lito?1.02:.92),o.lito?"#d3283a":o.col,{dark:o.lito?"#8e1626":"rgba(30,25,60,.55)",open:o.lito,plate:o.lito?LITO:"",mid:o.lito?()=>{const h=o.hit||g.asleep?0:Math.max(0,Math.min(1,(15-o.D)/4)),e=h*h*(3-2*h),sd=Math.sign(g.x-o.x)||1,hx=e*sd*34,hy=-e*22;dot(0,-58,26,"#c4242c");for(const q of [-1,1])poly([[q*14,-78],[q*32,-96],[q*25,-64]],"#ffcf5a");
+  if(o.D<18){for(const q of [-9,9]){dot(q+sd*3*e,-62,6.5,"#fff");dot(q+sd*5.5*e,-61,3,"#130b2b")}c.strokeStyle="#130b2b";c.lineWidth=2.6;c.lineCap="round";c.beginPath();if(e>.5)c.arc(sd*3,-52,5.5,.25,Math.PI-.25);else{c.moveTo(-5,-48);c.lineTo(5,-48)}c.stroke()}
+  if(e>.02){c.strokeStyle="#a31a22";c.lineWidth=8;c.lineCap="round";c.beginPath();c.moveTo(sd*20,-50);c.lineTo(hx+sd*4,-78+hy);c.stroke()}
+  c.save();c.translate(hx,hy);c.translate(0,-80);c.rotate(e*sd*.35);poly([[-14,0],[Math.sin(T*3)*3,-32],[14,0]],"#22c7f2");dot(Math.sin(T*3)*3,-33,5,"#fff");c.restore()}:null});
  if(o.lito&&!g.noName&&o.D<30)label(LITO,x,y-124*k,20*k)};
 const all=g.cars.slice().sort((a,b)=>b.D-a.D);for(const o of all)if(o.D>=0)rival(o);
 // night: a soft pool of light in front of the car when he is awake, none when he sleeps
@@ -79,20 +82,24 @@ const A={mouth:sl?"o":g.dead?"o":up?"o":T-g.bump<.6?"smile":near?"flat":"smile",
 if(sl){A.lids=1;A.mouth="o"}
 const rot=g.dead?Math.sin(Math.min(1,g.since/.7)*Math.PI/2)*.34*(g.by=="ditch"?Math.sign(g.x):1)+Math.min(1,g.since/.7)*.0:Math.max(-.16,Math.min(.16,g.hx)),jig=g.dead?0:Math.sin(T*31)*.8;
 if(g.act||1)glow(px,py-60,80,N>.5?"140,200,255":"255,255,255",.18);
-car(px,py+jig,1,"#ffd23f",{rot,air:g.dead&&g.since<.7,open:1,plate:"BILLY",mid:()=>{const x=0,y=-26+Math.sin(T*(sl?1.8:3))*(sl?2:1);
+car(px,py+jig,1,"#ffd23f",{rot,air:g.dead&&g.since<.7,open:1,plate:"BILLY",mid:()=>{const bad=g.dead&&g.since>.25,x=0,y=-43+Math.sin(T*(sl?1.8:3))*(sl?2:1);
  rr(-36,-58,72,30,12,"#b5531f");c.save();c.translate(x,y);c.rotate(A.tilt+Math.sin(T*1.8)*(sl?.06:0));c.translate(-x,-y);
- c.lineCap="round";c.strokeStyle="#4fbf95";c.lineWidth=7;for(const k of [-1,1]){const u=Math.max(A.arms,k>0?A.wave:0);c.beginPath();c.moveTo(x+k*18,y-22);c.lineTo(x+k*(29+u*4)+(u>.6?Math.sin(T*13)*4:0),y-9-u*44);c.stroke()}
+ rr(24,-62,25,20,4,"#7a4a24");rr(24,-62,25,6,4,"#96602f");rr(34,-54,5,5,1,"#ffd23f");c.strokeStyle="#4d2d14";c.lineWidth=2.5;c.beginPath();c.arc(36.5,-62,5,Math.PI,0);c.stroke();
+ c.lineCap="round";for(const k of [-1,1]){const own=bad&&k<0;c.strokeStyle=own?"#4fbf95":"#232a4d";c.lineWidth=own?7:9;const u=Math.max(A.arms,k>0?A.wave:0);const ax=x+k*(29+u*4)+(u>.6?Math.sin(T*13)*4:0),ay=y-5-u*46;c.beginPath();c.moveTo(x+k*18,y-10);c.lineTo(ax,ay);c.stroke();if(!own){dot(ax,ay,5,"#fff")}dot(ax+k*(u>.5?0:2),ay+(u>.5?-5:3),4.5,"#8af0c4")}
  c.fillStyle="#8af0c4";c.beginPath();c.roundRect(x-22,y-52,44,56,17);c.fill();c.fillStyle="#c9ffe8";c.beginPath();c.ellipse(x-10,y-43,6,4,-.5,0,7);c.fill();c.strokeStyle="#4fbf95";c.lineWidth=3;c.beginPath();c.moveTo(x,y-52);c.quadraticCurveTo(x+1,y-62,x+8,y-63);c.stroke();
+ rr(x-24,y-11,48,24,7,"#232a4d");poly([[x-10,y-11],[x+10,y-11],[x,y+12]],"#fff");for(const k of [-1,1])poly([[x+k*9,y-12],[x+k*17,y-10],[x+k*11,y-3],[x+k*13,y],[x+k*1,y+12]],"#3a4478");dot(x+17,y+1,2,"#ffd23f");
+ {const f=bad?0:Math.sin(T*9)*3*(sl?.25:1),L=sl||bad?0:1;poly([[x-4.5,y-11.5],[x+4.5,y-11.5],[x+3,y-5],[x-3,y-5]],"#ff3b4e");if(bad)poly([[x-3,y-6],[x+3,y-6],[x-16,y-34],[x-26,y-30],[x-25,y-22]],"#e42c40");else poly([[x-3,y-5],[x+3,y-5],[x+6+L*(9+f),y+13-L*3+f*.5],[x+1+L*(11+f),y+20-L*5+f*.6],[x-5+L*(7+f),y+14-L*1+f*.5]],"#ff3b4e")}
+ if(bad){dot(x-15,y+3,5,"#14182e");dot(x+12,y+7,4,"#14182e");dot(x-4,y-49,5,"rgba(40,40,60,.55)");const sd=px>215?-1:1;c.save();c.translate(x+8,y-62);c.rotate(-rot*.7+Math.sin(T*2.2)*.1);c.strokeStyle="#fff";c.lineWidth=2;c.beginPath();c.moveTo(0,0);c.lineTo(sd*20,12);c.stroke();rr(sd>0?17:-83,2,66,25,4,"#1a1533");rr(sd>0?19:-81,4,62,21,3,"#fff");c.fillStyle="#d3283a";c.font="900 14px system-ui,sans-serif";c.textAlign="center";c.textBaseline="alphabetic";c.fillText("RENTED",sd*50,19.5);c.restore()}
  const ex=A.look,ey=y-31+A.lookY;c.strokeStyle="#130b2b";c.lineWidth=2.6;for(const k of [-9,9]){if(A.blink||A.lids>.92){c.beginPath();c.arc(x+k+ex,ey-1.5,4,.35,Math.PI-.35);c.stroke()}else{dot(x+k+ex,ey,4,"#130b2b");dot(x+k+ex+1.3,ey-1.4,1.3,"#fff");if(A.lids>.05){c.fillStyle="#6fd9ad";c.fillRect(x+k+ex-5.5,ey-5.5,11,11*A.lids);c.beginPath();c.moveTo(x+k+ex-5,ey-5.5+11*A.lids);c.lineTo(x+k+ex+5,ey-5.5+11*A.lids);c.stroke()}}
   if(A.brow){const q=Math.sign(k)*A.brow*3;c.beginPath();c.moveTo(x+k-4+ex,ey-9+(k<0?q:-q)*-1);c.lineTo(x+k+4+ex,ey-9-(k<0?q:-q)*-1);c.stroke()}}
  const mx=x+ex*.7,my=y-18+A.lookY*.35;c.beginPath();if(A.mouth=="smile")c.arc(mx,my-3,6,.25,Math.PI-.25);else if(A.mouth=="frown")c.arc(mx,my+5,5,Math.PI+.3,-.3);else if(A.mouth!="o"){c.moveTo(mx-5,my);c.lineTo(mx+5,my)}c.stroke();if(A.mouth=="o")dot(mx,my,sl?2.6:4,"#130b2b");
  if(sl){const b=5+4*Math.sin(T*1.8);c.fillStyle="rgba(190,235,255,.75)";c.beginPath();c.arc(mx+4+b*.7,my-4+b*.4,b,0,7);c.fill();dot(mx+2+b*.7,my-6+b*.4,1.6,"#fff")}
  c.restore()}});
-if(sl&&!g.noZ)for(let i=0;i<3;i++){const p=(T*.45+i/3)%1;c.globalAlpha=Math.sin(p*Math.PI);label("z",px+26+p*34+Math.sin(p*6)*5,py-84-p*58,15+p*15);c.globalAlpha=1}
+if(sl&&!g.noZ)for(let i=0;i<3;i++){const p=(T*.45+i/3)%1;c.globalAlpha=Math.sin(p*Math.PI);label("z",px+(g.dead&&px<=215?-1:1)*(28+p*34)+Math.sin(p*6)*5,py-100-p*58,15+p*15);c.globalAlpha=1}
 if(N>.3)for(const q of [-1,1])glow(px+q*34,py-25,24,"255,50,60",.7*N);
-if(up&&!g.noName)label("BILLY!",px,py-112,24,"#ffd23f");
+if(up&&!g.noName)label("BILLY!",px,py-128,24,"#ffd23f");if(!g.dead&&T-g.respect<1.3){const p=T-g.respect;c.globalAlpha=Math.min(1,(1.3-p)*3);label("RESPECT +5",px,py-126-p*22,26,"#7dffb0");c.globalAlpha=1}
 for(const o of all)if(o.D<0)rival(o);
-for(const p of g.fx)dot(p.x,p.y,p.s*Math.min(1,p.l*3),`rgba(${p.col},${Math.min(1,p.l*2)})`);
+for(const p of g.fx)if(p.paper){c.save();c.translate(p.x,p.y);c.rotate(p.paper+T*(p.paper%2?3:-3));c.globalAlpha=Math.min(1,p.l*2);rr(-7,-9,14,18,1,"#fff");c.fillStyle="#9aa0c8";for(let i=0;i<3;i++)c.fillRect(-4,-5+i*4,8,1.5);c.restore()}else dot(p.x,p.y,p.s*Math.min(1,p.l*3),`rgba(${p.col},${Math.min(1,p.l*2)})`);
 if(!g.dead){c.strokeStyle=`rgba(255,255,255,${.1+g.t*.002})`;c.lineWidth=2;for(let i=0;i<7;i++){const p=(T*1.9+i*.37)%1,a=i*.9+.3,r=130+p*230;c.beginPath();c.moveTo(180+Math.cos(a)*r,300+Math.sin(a)*r);c.lineTo(180+Math.cos(a)*(r+26),300+Math.sin(a)*(r+26));c.stroke()}}
 c.restore();if(!g.noName){label(g.nth(),180,50,36);if(sl&&!g.dead&&g.wokeN<3)label("HE'S ASLEEP. TAP!",180,118,25,"#ffd23f")}};
 return g}
@@ -102,13 +109,13 @@ function bot(g){ // demo pilot: returns one tap (-1, 0, 1)
  let best=L;for(let l=0;l<3;l++)if(S[l]>S[best]+2&&(Math.abs(l-L)<2||S[1]>5))best=l;if(best==L)return 0;const n=L+Math.sign(best-L);return S[n]>2.6?hit(Math.sign(best-L)):0}
 
 const CREDITS=[];
-const ASLEEP=["He slept through it.","Still asleep.","Do not wake him now.","He had a lovely nap.","That was the night rule.","Zzz."],AWAKE=["He was looking at you.","Eyes on the road, Billy.","Billy has no licence.","That car was very visible.","Blame the comments.","He only looked away forever."],HIT=["You hit Lito. He had a hat.","Lito is fine. His hat is not."];
+const ASLEEP=["The suit was rented.","He slept through it.","Still asleep.","Do not wake him now.","He had a lovely nap.","That was the night rule.","Zzz."],AWAKE=["The suit was rented.","He was looking at you.","Eyes on the road, Billy.","Billy has no licence.","That car was very visible.","Blame the comments.","He only looked away forever."],HIT=["Lito was being polite.","You hit Lito. He had a hat.","Lito is fine. His hat is not."];
 const cv=document.querySelector('canvas'),c=cv.getContext('2d');c.scale(2,2);
 let g=Game(Date.now()),q=[],on=false,best=0,died=0,last=0,acc=0;
 try{best=+localStorage.getItem('billybest')||0}catch(e){}
-let ac,wasDead=false,wasAsleep=false,woken=0,gone=0;
+let ac,wasDead=false,wasAsleep=false,woken=0,gone=0,resp=0;
 function beep(a,b,d,v){try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),n=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d);n.gain.setValueAtTime(v,t);n.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(n).connect(ac.destination);o.start();o.stop(t+d)}catch(e){}}
-function tap(d){if(g.dead){if(performance.now()-died<600)return;g=Game(Date.now());woken=gone=0;q=[];on=true;return}if(!on){on=true;return}if(q.length<3)q.push(d)}
+function tap(d){if(g.dead){if(performance.now()-died<600)return;g=Game(Date.now());woken=gone=resp=0;q=[];on=true;return}if(!on){on=true;return}if(q.length<3)q.push(d)}
 const sb=document.getElementById('s'),old=document.getElementById('o');
 addEventListener('pointerdown',e=>{if(e.target===sb||e.target===old)return;e.preventDefault();tap(e.clientX<innerWidth/2?-1:1)});addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.repeat||e.target===sb||e.target===old)return;const d={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1}[e.code];if(d){e.preventDefault();tap(d)}else if(e.code==='Space'){e.preventDefault();if(!on||g.dead||g.asleep)tap(1)}});
@@ -119,8 +126,8 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
 if(on||g.dead){acc+=dt;while(acc>=1/60){acc-=1/60;g.step(1/60,g.dead?0:q.shift()||0)}
 if(g.dead&&!wasDead){died=performance.now();best=Math.max(best,g.passed);try{localStorage.setItem('billybest',best)}catch(e){}}}
 g.draw(c);
-if(g.dead&&!wasDead)beep(300,50,.6,.2);wasDead=g.dead;if(g.asleep&&!wasAsleep)beep(240,120,.5,.08);wasAsleep=g.asleep;if(g.wokeN>woken){woken=g.wokeN;beep(500,1100,.12,.12)}if(g.passed>gone){gone=g.passed;beep(620,760,.06,.05)}
-if(!on){txt("WAKE UP BILLY",275,40,"#ffd23f");txt("Tap left or right to change lane",312,18);txt("At night he falls asleep",338,18);txt("Tap to start",385,24);txt("v1  ·  @spintobuild",412,14);if(CREDITS.length)txt("Built by "+CREDITS.slice(-3).join(", "),436,13)}
+if(g.dead&&!wasDead)beep(300,50,.6,.2);wasDead=g.dead;if(g.asleep&&!wasAsleep)beep(240,120,.5,.08);wasAsleep=g.asleep;if(g.wokeN>woken){woken=g.wokeN;beep(500,1100,.12,.12)}if(g.respects>resp){resp=g.respects;beep(660,990,.25,.12)}if(g.passed>gone){gone=g.passed;beep(620,760,.06,.05)}
+if(!on){txt("WAKE UP BILLY",275,40,"#ffd23f");txt("Tap left or right to change lane",312,18);txt("At night he falls asleep",338,18);txt("New: he has a suit. Lito respects it.",364,16,"#7dffb0");txt("Tap to start",394,24);txt("v2  ·  @spintobuild",418,14);if(CREDITS.length)txt("Built by "+CREDITS.slice(-3).join(", "),436,13)}
 if(g.dead){const L=g.by=="lito"?HIT:g.asleep?ASLEEP:AWAKE;txt(L[g.passed%L.length],215,23);txt("You came "+g.nth(),262,36,"#ffd23f");txt("Best "+(g.nth(best)),292,19);txt("Tap to restart",322,19)}
 sb.style.display=old.style.display=g.dead?"block":"none";
 requestAnimationFrame(frame)}
